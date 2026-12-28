@@ -19,7 +19,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 **1. [Sampling](https://academy.claude.com/courses/model-context-protocol-advanced-topics/sampling)** and **2. [Sampling walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/sampling-walkthrough)**
 
 - [x] Set up the project: Python environment, `"mcp[cli]<2"` and `.gitignore`
-- [ ] Create `server.py` with a `summarise` tool that asks the client to call Claude
+- [x] Create `server.py` with a `summarise` tool that asks the client to call Claude
 - [ ] Create `client.py` and `fake_claude.py` to answer that request, after you allow it
 
 **3. [Log and progress notifications](https://academy.claude.com/courses/model-context-protocol-advanced-topics/log-and-progress-notifications)** and **4. [Notifications walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/notifications-walkthrough)**
