@@ -1,0 +1,1 @@
+Build a small app that turns voice memos into to-do lists. It should work offline and sync later. Start with a version for one person before adding sharing.
