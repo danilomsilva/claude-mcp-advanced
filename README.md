@@ -34,7 +34,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 
 ## Transports and communication
 
-- [ ] **7. [JSON message types](https://academy.claude.com/courses/model-context-protocol-advanced-topics/json-message-types)** Print the real messages, and sort them into requests, results and notifications
+- [x] **7. [JSON message types](https://academy.claude.com/courses/model-context-protocol-advanced-topics/json-message-types)** Print the real messages, and sort them into requests, results and notifications
 - [ ] **8. [The STDIO transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-stdio-transport)** Do the three-message handshake by hand in the terminal
 - [ ] **9. [The StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-streamablehttp-transport)** Run the same server at a URL
 - [ ] **10. [StreamableHTTP in depth](https://academy.claude.com/courses/model-context-protocol-advanced-topics/streamablehttp-in-depth)** Find the session ID, and watch the server's messages arrive over SSE

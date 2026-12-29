@@ -1,5 +1,6 @@
 """The app: runs the server's tools, and calls Claude when the server asks for it."""
 
+import argparse
 import asyncio
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ from mcp.types import (
 )
 
 from fake_claude import FakeClaude
+from message_log import LoggedReader, LoggedWriter
 
 MODEL = "fake-claude"
 BAR_WIDTH = 12
@@ -26,8 +28,13 @@ HELP = """Type some text to summarise it, or one of these:
   dir <path>  list the files in a folder
   quit        stop"""
 
+parser = argparse.ArgumentParser(description="Summarise text and notes through an MCP server.")
+parser.add_argument("folders", nargs="*", default=["notes"], help="folders to share (default: notes)")
+parser.add_argument("--messages", action="store_true", help="print the JSON messages")
+options = parser.parse_args()
+
 claude = FakeClaude()
-shared_folders = [Path(folder).resolve() for folder in sys.argv[1:] or ["notes"]]
+shared_folders = [Path(folder).resolve() for folder in options.folders]
 
 
 async def sampling_callback(context, params: CreateMessageRequestParams) -> CreateMessageResult | ErrorData:
@@ -99,6 +106,8 @@ async def main():
 
     server = StdioServerParameters(command="uv", args=["run", "server.py"])
     async with stdio_client(server) as (read, write):
+        if options.messages:
+            read, write = LoggedReader(read), LoggedWriter(write)
         # Passing the first two also tells the server that we support sampling and roots.
         async with ClientSession(
             read,
