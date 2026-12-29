@@ -5,8 +5,10 @@ import asyncio
 import sys
 from pathlib import Path
 
+import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamable_http_client
 from mcp.types import (
     CreateMessageRequestParams,
     CreateMessageResult,
@@ -21,6 +23,7 @@ from fake_claude import FakeClaude
 from message_log import LoggedReader, LoggedWriter
 
 MODEL = "fake-claude"
+SERVER_URL = "http://127.0.0.1:8000/mcp"
 BAR_WIDTH = 12
 HELP = """Type some text to summarise it, or one of these:
   all         summarise every text file in the folders you shared
@@ -31,6 +34,7 @@ HELP = """Type some text to summarise it, or one of these:
 parser = argparse.ArgumentParser(description="Summarise text and notes through an MCP server.")
 parser.add_argument("folders", nargs="*", default=["notes"], help="folders to share (default: notes)")
 parser.add_argument("--messages", action="store_true", help="print the JSON messages")
+parser.add_argument("--http", action="store_true", help="use a server already running at " + SERVER_URL)
 options = parser.parse_args()
 
 claude = FakeClaude()
@@ -99,13 +103,19 @@ def choose_tool(text: str) -> tuple[str, dict]:
     return "summarise", {"text": text}
 
 
+def connect():
+    """Only this part depends on the transport. The messages are the same either way."""
+    if options.http:
+        return streamable_http_client(SERVER_URL)
+    return stdio_client(StdioServerParameters(command="uv", args=["run", "server.py"]))
+
+
 async def main():
     for folder in shared_folders:
         if not folder.is_dir():
             sys.exit(f"{folder} is not a folder")
 
-    server = StdioServerParameters(command="uv", args=["run", "server.py"])
-    async with stdio_client(server) as (read, write):
+    async with connect() as (read, write, *_):  # HTTP also gives us a third item, which we don't need.
         if options.messages:
             read, write = LoggedReader(read), LoggedWriter(write)
         # Passing the first two also tells the server that we support sampling and roots.
@@ -136,4 +146,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except* httpx.ConnectError:
+        sys.exit(f"Nothing is running at {SERVER_URL}. Start it with: uv run server.py --http")

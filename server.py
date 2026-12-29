@@ -1,8 +1,11 @@
 """The notes MCP server: summarises text by asking the client to call Claude, and lists files."""
 
+import argparse
+import logging
 from pathlib import Path
 from urllib.request import url2pathname
 
+from anyio import ClosedResourceError
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import SamplingMessage, TextContent
 from pydantic import Field
@@ -99,4 +102,16 @@ async def read_dir(
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    parser = argparse.ArgumentParser(description="The notes MCP server.")
+    parser.add_argument("--http", action="store_true", help="serve at a URL instead of over stdio")
+    options = parser.parse_args()
+
+    if options.http:
+        # The SDK logs a long error each time a client disconnects, which is normal, so skip that one.
+        logging.getLogger("mcp.server.streamable_http").addFilter(
+            lambda record: not (record.exc_info and isinstance(record.exc_info[1], ClosedResourceError))
+        )
+        print(f"Serving at http://{mcp.settings.host}:{mcp.settings.port}/mcp (Ctrl+C to stop)")
+        mcp.run(transport="streamable-http")
+    else:
+        mcp.run(transport="stdio")  # Never print here: stdout carries the messages.
