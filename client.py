@@ -1,6 +1,8 @@
 """The app: runs the server's tools, and calls Claude when the server asks for it."""
 
 import asyncio
+import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -8,7 +10,9 @@ from mcp.types import (
     CreateMessageRequestParams,
     CreateMessageResult,
     ErrorData,
+    ListRootsResult,
     LoggingMessageNotificationParams,
+    Root,
     TextContent,
 )
 
@@ -16,8 +20,14 @@ from fake_claude import FakeClaude
 
 MODEL = "fake-claude"
 BAR_WIDTH = 12
+HELP = """Type some text to summarise it, or one of these:
+  all         summarise every note
+  roots       show the folders you shared
+  dir <path>  list the files in a folder
+  quit        stop"""
 
 claude = FakeClaude()
+shared_folders = [Path(folder).resolve() for folder in sys.argv[1:]]
 
 
 async def sampling_callback(context, params: CreateMessageRequestParams) -> CreateMessageResult | ErrorData:
@@ -48,6 +58,13 @@ async def sampling_callback(context, params: CreateMessageRequestParams) -> Crea
     )
 
 
+async def list_roots_callback(context) -> ListRootsResult:
+    """Runs when the server asks which folders it can use. We send the ones you chose at the start."""
+    print("\n  [server -> client] which folders can I use?")
+    print(f"  [client -> server] {', '.join(folder.name for folder in shared_folders) or 'none'}")
+    return ListRootsResult(roots=[Root(uri=folder.as_uri(), name=folder.name) for folder in shared_folders])
+
+
 async def logging_callback(params: LoggingMessageNotificationParams) -> None:
     """Runs when the server sends a log message. There's nothing to send back."""
     print(f"\n  [server -> client] {params.level}: {params.data}")
@@ -63,15 +80,35 @@ async def progress_callback(progress: float, total: float | None, message: str |
     print(f"  [server -> client] progress: [{bar}] {progress:g}/{total:g}")
 
 
+def choose_tool(text: str) -> tuple[str, dict]:
+    """Turns what you typed into a tool name and its inputs."""
+    command, _, rest = text.partition(" ")
+    if text.lower() == "all":
+        return "summarise_all", {}
+    if text.lower() == "roots":
+        return "list_roots", {}
+    if command.lower() == "dir" and rest:
+        return "read_dir", {"path": rest.strip()}
+    return "summarise", {"text": text}
+
+
 async def main():
+    for folder in shared_folders:
+        if not folder.is_dir():
+            sys.exit(f"{folder} is not a folder")
+
     server = StdioServerParameters(command="uv", args=["run", "server.py"])
     async with stdio_client(server) as (read, write):
-        # Passing sampling_callback also tells the server that we support sampling.
+        # Passing the first two also tells the server that we support sampling and roots.
         async with ClientSession(
-            read, write, sampling_callback=sampling_callback, logging_callback=logging_callback
+            read,
+            write,
+            sampling_callback=sampling_callback,
+            list_roots_callback=list_roots_callback,
+            logging_callback=logging_callback,
         ) as session:
             await session.initialize()
-            print("Type some text to summarise, 'all' to summarise every note, or 'quit' to stop.")
+            print(HELP)
             while True:
                 try:
                     text = input("\n> ").strip()
@@ -79,10 +116,7 @@ async def main():
                         break
                     if not text:
                         continue
-                    if text.lower() == "all":
-                        tool, inputs = "summarise_all", {}
-                    else:
-                        tool, inputs = "summarise", {"text": text}
+                    tool, inputs = choose_tool(text)
                     print(f"  [client -> server] run {tool}")
                     # Progress belongs to one call, so its callback goes here, not on the session.
                     result = await session.call_tool(tool, inputs, progress_callback=progress_callback)

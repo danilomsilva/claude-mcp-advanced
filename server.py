@@ -1,6 +1,7 @@
-"""The notes MCP server: summarises text by asking the client to call Claude."""
+"""The notes MCP server: summarises text by asking the client to call Claude, and lists files."""
 
 from pathlib import Path
+from urllib.request import url2pathname
 
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import SamplingMessage, TextContent
@@ -23,6 +24,12 @@ async def ask_claude(text: str, ctx: Context) -> str:
     if result.content.type != "text":
         raise ValueError(f"Expected text from the client, but got {result.content.type}")
     return result.content.text
+
+
+async def shared_folders(ctx: Context) -> list[Path]:
+    """Roots: asks the client which folders it shares, and waits for the list."""
+    result = await ctx.session.list_roots()
+    return [Path(url2pathname(root.uri.path)) for root in result.roots]
 
 
 @mcp.tool(
@@ -54,6 +61,28 @@ async def summarise_all(*, ctx: Context) -> str:
 
     await ctx.report_progress(len(files), len(files))
     return "\n".join(summaries) or "There are no notes to summarise."
+
+
+@mcp.tool(
+    name="list_roots",
+    description="List the folders the user has shared. Use this first to find out where to look.",
+)
+async def list_roots(*, ctx: Context) -> str:
+    folders = await shared_folders(ctx)
+    return "\n".join(str(folder) for folder in folders) or "The user hasn't shared any folders."
+
+
+@mcp.tool(
+    name="read_dir",
+    description="List the files and folders inside a folder.",
+)
+async def read_dir(path: str = Field(description="The path of the folder to list.")) -> str:
+    # Not safe yet: nothing checks that this folder is one the user shared.
+    folder = Path(path).resolve()
+    if not folder.is_dir():
+        raise ValueError(f"{folder} is not a folder")
+    names = sorted(item.name + ("/" if item.is_dir() else "") for item in folder.iterdir())
+    return "\n".join(names) or "This folder is empty."
 
 
 if __name__ == "__main__":

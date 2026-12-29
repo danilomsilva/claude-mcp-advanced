@@ -29,7 +29,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 
 **5. [Roots](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots)** and **6. [Roots walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots-walkthrough)**
 
-- [ ] Let the client share an allowed folder, and add `list_roots` and `read_dir` tools
+- [x] Let the client share an allowed folder, and add `list_roots` and `read_dir` tools
 - [ ] Refuse any file outside that folder, and test it by trying one
 - [ ] Mini-quiz 1
 
