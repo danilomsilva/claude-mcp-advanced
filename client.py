@@ -21,13 +21,13 @@ from fake_claude import FakeClaude
 MODEL = "fake-claude"
 BAR_WIDTH = 12
 HELP = """Type some text to summarise it, or one of these:
-  all         summarise every note
+  all         summarise every text file in the folders you shared
   roots       show the folders you shared
   dir <path>  list the files in a folder
   quit        stop"""
 
 claude = FakeClaude()
-shared_folders = [Path(folder).resolve() for folder in sys.argv[1:]]
+shared_folders = [Path(folder).resolve() for folder in sys.argv[1:] or ["notes"]]
 
 
 async def sampling_callback(context, params: CreateMessageRequestParams) -> CreateMessageResult | ErrorData:

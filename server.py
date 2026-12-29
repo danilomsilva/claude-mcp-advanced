@@ -7,8 +7,6 @@ from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import SamplingMessage, TextContent
 from pydantic import Field
 
-NOTES_DIR = Path(__file__).parent / "notes"
-
 mcp = FastMCP("NotesMCP", log_level="ERROR")
 
 
@@ -29,7 +27,15 @@ async def ask_claude(text: str, ctx: Context) -> str:
 async def shared_folders(ctx: Context) -> list[Path]:
     """Roots: asks the client which folders it shares, and waits for the list."""
     result = await ctx.session.list_roots()
-    return [Path(url2pathname(root.uri.path)) for root in result.roots]
+    return [Path(url2pathname(root.uri.path)).resolve() for root in result.roots]
+
+
+def is_shared(path: Path, folders: list[Path]) -> bool:
+    """MCP doesn't enforce roots, so every path goes through this check before we open it.
+
+    resolve() follows ".." and links first, so neither can be used to get out of a shared folder.
+    """
+    return any(path.resolve().is_relative_to(folder) for folder in folders)
 
 
 @mcp.tool(
@@ -46,10 +52,11 @@ async def summarise(
 
 @mcp.tool(
     name="summarise_all",
-    description="Summarise every text file in the notes folder.",
+    description="Summarise every text file in the folders the user has shared.",
 )
 async def summarise_all(*, ctx: Context) -> str:
-    files = sorted(NOTES_DIR.glob("*.txt"))
+    folders = await shared_folders(ctx)
+    files = sorted(file for folder in folders for file in folder.glob("*.txt") if is_shared(file, folders))
     summaries = []
 
     # Both notifications are one-way: the server sends them and carries on without a reply.
@@ -60,7 +67,7 @@ async def summarise_all(*, ctx: Context) -> str:
         summaries.append(f"{file.name}: {summary}")
 
     await ctx.report_progress(len(files), len(files))
-    return "\n".join(summaries) or "There are no notes to summarise."
+    return "\n".join(summaries) or "There are no text files in the shared folders."
 
 
 @mcp.tool(
@@ -74,11 +81,17 @@ async def list_roots(*, ctx: Context) -> str:
 
 @mcp.tool(
     name="read_dir",
-    description="List the files and folders inside a folder.",
+    description="List the files and folders inside a folder. It must be one the user has shared, or inside one.",
 )
-async def read_dir(path: str = Field(description="The path of the folder to list.")) -> str:
-    # Not safe yet: nothing checks that this folder is one the user shared.
+async def read_dir(
+    path: str = Field(description="The full path of the folder to list."),
+    *,
+    ctx: Context,
+) -> str:
     folder = Path(path).resolve()
+    # This comes first, so an error can't reveal whether a folder outside the roots exists.
+    if not is_shared(folder, await shared_folders(ctx)):
+        raise ValueError(f"{folder} is outside the shared folders. Use list_roots to see which ones you can read.")
     if not folder.is_dir():
         raise ValueError(f"{folder} is not a folder")
     names = sorted(item.name + ("/" if item.is_dir() else "") for item in folder.iterdir())

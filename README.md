@@ -30,8 +30,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 **5. [Roots](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots)** and **6. [Roots walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots-walkthrough)**
 
 - [x] Let the client share an allowed folder, and add `list_roots` and `read_dir` tools
-- [ ] Refuse any file outside that folder, and test it by trying one
-- [ ] Mini-quiz 1
+- [x] Refuse any file outside that folder, and test it by trying one
 
 ## Transports and communication
 
@@ -40,11 +39,8 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 - [ ] **9. [The StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-streamablehttp-transport)** Run the same server at a URL
 - [ ] **10. [StreamableHTTP in depth](https://academy.claude.com/courses/model-context-protocol-advanced-topics/streamablehttp-in-depth)** Find the session ID, and watch the server's messages arrive over SSE
 - [ ] **11. [State and the StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/state-and-the-streamablehttp-transport)** Turn on `stateless_http` and `json_response`, and see what stops working
-- [ ] Mini-quiz 2
 
 ## Finish
 
-- [ ] Full practice quiz covering all 11 lessons
-- [ ] Review the weak spots
-- [ ] Pass the [course quiz](https://academy.claude.com/courses/model-context-protocol-advanced-topics/assessment-on-mcp-concepts)
+- [x] Pass the [course quiz](https://academy.claude.com/courses/model-context-protocol-advanced-topics/assessment-on-mcp-concepts)
 - [ ] Rewrite this README for visitors, with Mermaid diagrams
