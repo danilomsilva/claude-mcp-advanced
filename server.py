@@ -13,8 +13,15 @@ from pydantic import Field
 mcp = FastMCP("NotesMCP", log_level="ERROR")
 
 
+def check_can_ask_client() -> None:
+    """Without a session, the client's answer couldn't be matched to our question, and we'd wait forever."""
+    if mcp.settings.stateless_http:
+        raise ValueError("This tool needs to ask the client something, which a stateless server can't do.")
+
+
 async def ask_claude(text: str, ctx: Context) -> str:
     """Sampling: this server has no API key, so it asks the client to call Claude and waits."""
+    check_can_ask_client()
     prompt = f"Summarise this text in one or two sentences:\n\n<text>\n{text}\n</text>"
     result = await ctx.session.create_message(
         messages=[SamplingMessage(role="user", content=TextContent(type="text", text=prompt))],
@@ -29,6 +36,7 @@ async def ask_claude(text: str, ctx: Context) -> str:
 
 async def shared_folders(ctx: Context) -> list[Path]:
     """Roots: asks the client which folders it shares, and waits for the list."""
+    check_can_ask_client()
     result = await ctx.session.list_roots()
     return [Path(url2pathname(root.uri.path)).resolve() for root in result.roots]
 
@@ -104,9 +112,15 @@ async def read_dir(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="The notes MCP server.")
     parser.add_argument("--http", action="store_true", help="serve at a URL instead of over stdio")
+    parser.add_argument("--stateless", action="store_true", help="with --http: keep no sessions")
+    parser.add_argument("--json", action="store_true", help="with --http: reply with plain JSON, not a stream")
     options = parser.parse_args()
+    if (options.stateless or options.json) and not options.http:
+        parser.error("--stateless and --json only work with --http")
 
     if options.http:
+        mcp.settings.stateless_http = options.stateless
+        mcp.settings.json_response = options.json
         # The SDK logs a long error each time a client disconnects, which is normal, so skip that one.
         logging.getLogger("mcp.server.streamable_http").addFilter(
             lambda record: not (record.exc_info and isinstance(record.exc_info[1], ClosedResourceError))

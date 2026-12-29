@@ -38,7 +38,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 - [x] **8. [The STDIO transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-stdio-transport)** Do the three-message handshake by hand in the terminal
 - [x] **9. [The StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-streamablehttp-transport)** Run the same server at a URL
 - [x] **10. [StreamableHTTP in depth](https://academy.claude.com/courses/model-context-protocol-advanced-topics/streamablehttp-in-depth)** Find the session ID, and watch the server's messages arrive over SSE
-- [ ] **11. [State and the StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/state-and-the-streamablehttp-transport)** Turn on `stateless_http` and `json_response`, and see what stops working
+- [x] **11. [State and the StreamableHTTP transport](https://academy.claude.com/courses/model-context-protocol-advanced-topics/state-and-the-streamablehttp-transport)** Turn on `stateless_http` and `json_response`, and see what stops working
 
 ## Finish
 
