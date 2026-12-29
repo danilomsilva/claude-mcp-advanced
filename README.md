@@ -25,7 +25,7 @@ You  →  client.py (app + MCP client)  ⇄  server.py (MCP server)  →  notes
 **3. [Log and progress notifications](https://academy.claude.com/courses/model-context-protocol-advanced-topics/log-and-progress-notifications)** and **4. [Notifications walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/notifications-walkthrough)**
 
 - [x] Add a `summarise_all` tool that sends a log message and progress for each file
-- [ ] Show the messages and a progress bar in the client
+- [x] Show the messages and a progress bar in the client
 
 **5. [Roots](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots)** and **6. [Roots walkthrough](https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots-walkthrough)**
 
